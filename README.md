@@ -47,3 +47,4 @@ This is an early work-in-progress prototype developed for teaching Linux basics 
 
 LearnCLI est une petite interface pédagogique inspirée de LibreOffice Math pour aider les débutants Linux (notamment les étudiants habitués à Windows) à lire et comprendre les commandes essentielles plutôt que de cliquer par réflexe. Elle s'appuie sur un chargeur C minimaliste, une interface Tcl/Tk et des fichiers de configuration séparés (commands.conf / commands_en.conf).
 
+<img width="1121" height="1000" alt="image" src="https://github.com/user-attachments/assets/fa875bb9-10f6-4d71-aa7a-5a0237bff897" />
