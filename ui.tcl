@@ -403,13 +403,75 @@ proc run_command {} {
     if {$cmd eq ""} { return }
 
     .p4.out insert end "$ $cmd\n"
-    if {[catch {exec sh -c "$cmd 2>&1"} result]} {
-        .p4.out insert end "$result\n"
+
+    if {[string match "sudo *" $cmd]} {
+        # Crée une petite fenêtre modale pour demander le mot de passe
+        set pwd [ask_sudo_password]
+        if {$pwd eq ""} {
+            .p4.out insert end "--- Cancelled (no password entered) ---\n\n"
+            .p4.out see end
+            return
+        }
+
+        # Remplace "sudo " par "sudo -S " pour lire le mot de passe depuis l'entrée standard
+        set sudo_cmd [string replace $cmd 0 4 "sudo -S "]
+        if {[catch {exec sh -c "printf '%s\\n' \"$pwd\" | $sudo_cmd 2>&1"} result]} {
+            .p4.out insert end "$result\n"
+        } else {
+            .p4.out insert end "$result\n"
+        }
     } else {
-        .p4.out insert end "$result\n"
+        if {[catch {exec sh -c "$cmd 2>&1"} result]} {
+            .p4.out insert end "$result\n"
+        } else {
+            .p4.out insert end "$result\n"
+        }
     }
+
     .p4.out insert end "$tr(done_msg)\n\n"
     .p4.out see end
+}
+
+proc ask_sudo_password {} {
+    global lang sudo_pwd_val
+    set sudo_pwd_val ""
+
+    toplevel .pwd_dlg
+    if {$lang eq "fr"} {
+        wm title .pwd_dlg "Authentification sudo"
+        set msg "Cette commande nécessite les droits administrateur.\nEntrez votre mot de passe :"
+        set ok_txt "Valider"
+        set cancel_txt "Annuler"
+    } else {
+        wm title .pwd_dlg "sudo Authentication"
+        set msg "This command requires administrator privileges.\nEnter your password:"
+        set ok_txt "OK"
+        set cancel_txt "Cancel"
+    }
+    wm transient .pwd_dlg .
+    wm resizable .pwd_dlg 0 0
+
+    ttk::label .pwd_dlg.lbl -text $msg -padding {15 12 15 6}
+    ttk::entry .pwd_dlg.ent -textvariable sudo_pwd_val -show "*" -width 30
+    ttk::frame .pwd_dlg.btns -padding {15 10 15 12}
+
+    ttk::button .pwd_dlg.btns.ok -text $ok_txt -command {destroy .pwd_dlg}
+    ttk::button .pwd_dlg.btns.cancel -text $cancel_txt -command {set sudo_pwd_val ""; destroy .pwd_dlg}
+
+    pack .pwd_dlg.lbl -anchor w
+    pack .pwd_dlg.ent -padx 15 -fill x
+    pack .pwd_dlg.btns -fill x
+    pack .pwd_dlg.btns.cancel -side right -padx {6 0}
+    pack .pwd_dlg.btns.ok -side right
+
+    bind .pwd_dlg.ent <Return> {destroy .pwd_dlg}
+    bind .pwd_dlg <Escape> {set sudo_pwd_val ""; destroy .pwd_dlg}
+
+    focus .pwd_dlg.ent
+    grab .pwd_dlg
+    tkwait window .pwd_dlg
+
+    return $sudo_pwd_val
 }
 
 # --- 6. Initialisation & proportions des volets ---
